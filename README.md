@@ -12,6 +12,10 @@
 
 </div>
 
+![Booboink live WebGL physics workspace](docs/readme-live-preview.png)
+
+*Live website preview.*
+
 **[Open the live website](https://booboink-gourab.pages.dev/)** · [Mac Motion Setup Guide](MAC-MOTION-SETUP.md) · [Local setup guide](LOCAL-GUIDE.md)
 
 A real-time, browser-based motion and spring-physics experiment built around a fictional, stylized adult 3D model wearing a bikini. Explore the same physics using a mouse, touch screen or a supported device's motion sensors. This is a customized, independently maintained edition of [SlimeCodex/Booboink](https://github.com/SlimeCodex/Booboink), not the original author's official hosted service.

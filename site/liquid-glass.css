@@ -1,0 +1,140 @@
+/* Liquid Glass optics adapted from UI Layouts (MIT; see vendor/ui-layouts/LICENSE).
+   Existing native controls remain the only click targets. No continuous animation. */
+.chip {
+  position: relative;
+  isolation: isolate;
+  color: #fff5f8;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.34);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.62),
+              inset 0 -1px 0 rgba(255,255,255,.10),
+              0 3px 10px rgba(22,9,18,.22);
+  font-weight: 570;
+  letter-spacing: .005em;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(34,14,23,.34);
+  -webkit-tap-highlight-color: transparent;
+}
+.chip::before, .chip::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.chip::before {
+  z-index: -2;
+  background: linear-gradient(165deg, rgba(255,245,250,.30), rgba(255,255,255,.12) 26%, rgba(255,225,240,.035) 55%, rgba(39,17,27,.24) 100%);
+  -webkit-backdrop-filter: var(--glass-optic, none);
+  backdrop-filter: var(--glass-optic, none);
+}
+.chip::after {
+  z-index: -1;
+  background-image: radial-gradient(ellipse 56% 110% at var(--glass-x, 50%) var(--glass-y, 20%), rgba(255,255,255,.26), transparent 72%), var(--glass-rim, linear-gradient(150deg,rgba(255,255,255,.11),transparent 50%));
+  background-size: 100% 100%;
+  opacity: .90;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.52), inset 0 -1px 2px rgba(246,203,224,.18);
+  transition: opacity 160ms ease-out;
+}
+:is(button,a).chip {
+  cursor: pointer;
+  transform-origin: center;
+  transition: transform 120ms cubic-bezier(.2,.75,.25,1), border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+@media (hover:hover) and (pointer:fine) {
+  :is(button,a).chip:hover:not(:disabled) {
+    border-color: rgba(255,255,255,.48);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.62), inset 0 -1px 0 rgba(255,255,255,.13), 0 5px 14px rgba(24,10,18,.26);
+  }
+  :is(button,a).chip:hover:not(:disabled)::after { opacity: 1; }
+}
+:is(button,a).chip:focus-visible {
+  outline: 2px solid #ffe8f5;
+  outline-offset: 3px;
+}
+:is(button,a).chip.is-pressed, :is(button,a).chip:active:not(:disabled) {
+  transform: scale(.955,.935);
+  border-color: rgba(255,255,255,.64);
+}
+:is(button,a).chip.is-pressed::after { opacity: 1; }
+button.chip[aria-pressed="true"] {
+  color: #fff;
+  background: rgba(255,218,240,.12);
+  border-color: rgba(255,229,244,.54);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.54), inset 0 0 6px rgba(255,237,247,.22), 0 2px 10px rgba(31,12,23,.22);
+}
+#github img { opacity: .95; }
+#name,#fps { color: #f4e6eb; }
+/* Preserve the existing label footprint and all original edge-aligned positions. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .chip::before { background: rgba(84,53,68,.56); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(button,a).chip, .chip::after { transition: none; }
+  :is(button,a).chip.is-pressed, :is(button,a).chip:active { transform: none; }
+}
+@media (max-width: 22rem) {
+  #name {
+    box-sizing: border-box;
+    max-width: calc(100vw - 10.65rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+/* A real-time 3D canvas is already drawing beneath these controls. Combine the
+   default glass layers into one paint per control; live blur/refraction remains
+   available only in the explicit glass=full preview. */
+.chip {
+  isolation: auto;
+  background-image:
+    radial-gradient(ellipse 58% 120% at var(--glass-x, 50%) var(--glass-y, 18%), rgba(255,255,255,.19), transparent 68%),
+    var(--glass-rim, linear-gradient(140deg,rgba(255,255,255,.11),transparent 50%)),
+    linear-gradient(165deg, rgba(255,245,250,.22), rgba(255,255,255,.09) 26%, rgba(255,225,240,.035) 55%, rgba(39,17,27,.17) 100%);
+  background-size: 100% 100%;
+  -webkit-backdrop-filter: var(--glass-optic, none);
+  backdrop-filter: var(--glass-optic, none);
+}
+.chip::before, .chip::after { content: none; }
+button.chip[aria-pressed="true"] {
+  background-color: rgba(255,218,240,.12);
+  background-image:
+    radial-gradient(ellipse 60% 120% at var(--glass-x, 50%) var(--glass-y, 18%), rgba(255,255,255,.21), transparent 70%),
+    var(--glass-rim, linear-gradient(140deg,rgba(255,255,255,.12),transparent 50%)),
+    linear-gradient(165deg, rgba(255,245,250,.24), rgba(255,255,255,.08) 40%, rgba(39,17,27,.15) 100%);
+}
+
+
+/* The handle is part of the same accessible link, with a one-shot marker sweep.
+   The overlay carries the dark text so contrast remains strong as it is revealed. */
+#github img { flex: none; }
+.github-handle {
+  position: relative;
+  display: inline-block;
+  padding: .07em .25em;
+  font-weight: 680;
+  line-height: 1.35;
+  letter-spacing: .005em;
+}
+.github-marker {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: #321725;
+  text-shadow: none;
+  background: linear-gradient(165deg, #ffe2ec, #f5b9d3);
+  clip-path: polygon(2% 9%, 100% 0, 98% 90%, 0 100%);
+  pointer-events: none;
+}
+/* Keep the expanded profile link clear of the simulator's zoom controls. */
+#hint { left: 23rem; }
+@media (max-width: 65rem) {
+  #hint { left: .75rem; right: .75rem; bottom: 3.4rem; }
+}
+@media (max-width: 44rem) {
+  #links { display: grid; grid-template-columns: max-content max-content; gap: .35rem; align-items: center; }
+  #privacy { grid-row: 1; grid-column: 1; }
+  #mac-motion { grid-row: 1; grid-column: 2; }
+  #github { grid-row: 2; grid-column: 1 / 3; justify-self: start; }
+  #hint { bottom: 5.6rem; }
+}

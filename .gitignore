@@ -14,3 +14,12 @@ __pycache__/
 !site/favicon.svg
 !site/apple-touch-icon.png
 !site/github.svg
+
+# Local-only tooling, credentials and system metadata
+.wrangler/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.mov
+node_modules/

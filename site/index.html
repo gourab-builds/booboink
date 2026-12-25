@@ -62,9 +62,8 @@
   #fps { pointer-events: none; font-variant-numeric: tabular-nums; }
   @media (max-width: 22rem) { .chip { padding-inline: 0.375rem; } }
   #links { position: fixed; left: 0.75rem; bottom: 0.75rem; display: flex; gap: 0.5rem; }
-  #github, #coffee { display: grid; place-items: center; width: 1.875rem; padding: 0; }
-  #github img, #coffee svg { width: 1rem; height: 1rem; opacity: 0.8; }
-  #coffee { color: #fff; }
+  #github { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.375rem 0.55rem; text-decoration: none; }
+  #github img { width: 1rem; height: 1rem; opacity: 0.8; }
   /* The dialog is the blurred surround; #sheet is the card in it. */
   #card { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
           padding: 1rem; border: 0; overflow-y: auto; background: #18091259;
@@ -79,9 +78,6 @@
               text-transform: uppercase; }
   #sheet p { margin: 0 0 0.5rem; }
   #sheet a { color: #f0c4d4; }
-  /* js/counter.js sets data-counts="local" where no counter service answers. */
-  #sheet .local, [data-counts="local"] #sheet .shared { display: none; }
-  [data-counts="local"] #sheet .local { display: block; }
   #sheet form { display: flex; justify-content: space-between; align-items: center; margin: 0.75rem 0 0;
                 color: #a99bb8; font-size: 0.8125rem; }
   #zoom { position: fixed; right: 0.75rem; bottom: 0.75rem; display: flex; gap: 0.5rem; }
@@ -92,13 +88,14 @@
   :fullscreen #full, #rotate { display: none; }
   :fullscreen #rotate:not([hidden]) { display: inline-block; }
 </style>
+<link rel="stylesheet" href="liquid-glass.css?v=7">
 <!-- The ?v=2 addresses: until 2026-11-13 Cloudflare told browsers to keep the scripts for 4 hours. A browser that
      still holds such copies would mix them with new ones; under a new address it fetches them all again. -->
 <script type="importmap">
 { "imports": { "three": "./vendor/three/build/three.module.js",
                "three/addons/": "./vendor/three/examples/jsm/",
-               "./js/counter.js": "./js/counter.js?v=2", "./js/hud.js": "./js/hud.js?v=2",
-               "./js/input.js": "./js/input.js?v=2", "./js/look.js": "./js/look.js?v=2",
+               "./js/counter.js": "./js/counter.js?v=3", "./js/hud.js": "./js/hud.js?v=2",
+               "./js/input.js": "./js/input.js?v=5", "./js/look.js": "./js/look.js?v=2",
                "./js/physics.js": "./js/physics.js?v=2", "./js/stage.js": "./js/stage.js?v=2" } }
 </script>
 </head>
@@ -128,18 +125,11 @@
 <div id="hint">Shake the phone, or drag</div>
 <div id="links">
 <button id="privacy" class="chip">Privacy</button>
-<a id="github" class="chip" href="https://github.com/SlimeCodex/Booboink" target="_blank" rel="noopener noreferrer"
-   aria-label="View Booboink source on GitHub (opens in a new tab)" title="View source on GitHub">
+<button id="mac-motion" class="chip" type="button" aria-pressed="false" hidden title="Enable local Mac motion">Mac motion</button>
+<a id="github" class="chip" href="https://github.com/gourab-builds" target="_blank" rel="noopener noreferrer"
+   aria-label="gourab-builds on GitHub (opens in a new tab)" title="gourab-builds on GitHub">
   <img src="github.svg" alt="" width="16" height="16">
-</a>
-<a id="coffee" class="chip" href="https://buymeacoffee.com/SlimeCodex" target="_blank" rel="noopener noreferrer"
-   aria-label="Buy me a coffee (opens in a new tab)" title="Buy me a coffee">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-       stroke-linejoin="round" aria-hidden="true">
-    <path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/>
-    <path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H15.6"/>
-    <path d="M8.5 3v3m4-3v3"/>
-  </svg>
+  <span class="github-handle">gourab-builds<span class="github-marker" aria-hidden="true">gourab-builds</span></span>
 </a>
 </div>
 <dialog id="card">
@@ -148,21 +138,12 @@
 <p>A jiggle simulator, made as a joke for adults. The figure is fictional: a stylized adult in a bikini, built from
 formulas. It is not based on anyone real.</p>
 <h2>Privacy</h2>
-<p>No accounts, cookies or ads, and nothing that tracks you. Nothing is saved on your device.</p>
-<p class="shared">Motion and touch stay on your device. The page sends only counts (your boinks, how many by finger
-or hard, and your jiggles), with no ID, and keeps one connection open for the live totals.</p>
-<p class="shared">The site keeps totals only, nothing about any one visitor: boinks, jiggles and page opens per day,
-country and kind of device. The country comes from Cloudflare.</p>
-<p class="shared">Every file comes from this site, which sits behind Cloudflare. Cloudflare sees each request and your
-IP address in order to deliver it (<a href="https://www.cloudflare.com/privacypolicy/" target="_blank"
-rel="noopener noreferrer">Cloudflare privacy policy</a>).</p>
-<p class="shared">The server keeps no visitor logs. Against counter spam it holds a scrambled form of your IP address
-in memory while the page is open and a minute or two after, never on disk.</p>
-<p class="local">This copy runs without the shared counters. Motion, touch and counts stay in this tab. Reloading
-the page resets both counters.</p>
-<p class="local">Every file comes from where this page is served.</p>
-<p>The GitHub and coffee links open other sites in a new tab. Nothing goes to them unless you tap one.</p>
-<form method="dialog"><span>Updated 2026-12-24</span><button class="chip">Close</button></form>
+<p>No accounts, ads, analytics scripts or persistent app storage. Motion, touch and counts are processed in this browser tab; reloading resets both counters.</p>
+<p>The optional Mac motion switch is available only in the locally installed version. It reads filtered acceleration during an enabled foreground session, sends nothing outside your Mac and stores no readings.</p>
+<p>The hosted version serves static files through Cloudflare, which processes requests and IP addresses to deliver the website. See the <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare privacy policy</a>.</p>
+<p>GitHub links open in a new tab. Nothing goes to them unless you tap one.</p>
+<p>Original project: <a href="https://github.com/SlimeCodex/Booboink" target="_blank" rel="noopener noreferrer">Booboink by SlimeCodex</a>, released under the <a href="LICENSE.txt" target="_blank" rel="noopener">MIT license</a>.</p>
+<form method="dialog"><span>Updated 2026-12-25</span><button class="chip">Close</button></form>
 </div>
 </dialog>
 <script>
@@ -178,6 +159,8 @@ the page resets both counters.</p>
       + "Reload it. If that does not help, close the browser fully and open it again.";
   }, true);
 </script>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/mac-motion.js?v=5"></script>
+<script type="module" src="js/liquid-glass.js?v=4"></script>
 </body>
 </html>

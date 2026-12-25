@@ -16,3 +16,5 @@ jobs:
       - run: node --experimental-vm-modules local-tools/test-motion.mjs
       - run: node --experimental-vm-modules local-tools/test-motion-switch.mjs
       - run: node --experimental-vm-modules local-tools/test-counter.mjs
+      - run: python3 local-tools/test-bridge.py
+      - run: node --experimental-vm-modules local-tools/test-live-motion.mjs

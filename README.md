@@ -7,7 +7,7 @@ A real-time, browser-based motion and spring-physics experiment built around a f
 ## Features
 
 - Responsive WebGL 2 rendering with physically based materials, real-time deformation and collision-driven animation.
-- Mouse and multi-touch interaction, tilt and shake input on browsers that expose device motion, and optional native Apple Silicon Mac accelerometer support for the installed local version.
+- Mouse and multi-touch interaction, tilt and shake input on browsers that expose device motion, and optional native Apple Silicon Mac accelerometer support through an explicitly enabled on-device helper.
 - Studio, Thermal, Mesh, X-ray, Liquid Metal, Soap Bubble, Jelly, Stress Map and Touch Heat visualization modes.
 - Zoom, full-screen controls, optional synthesized Web Audio and live session counters.
 - Lightweight iOS-inspired Liquid Glass controls with tactile press/release animation, a marker-highlight profile badge and reduced-motion support.
@@ -48,7 +48,7 @@ python3 local-tools/serve-mac.py --port 7333
 
 Open <http://127.0.0.1:7333/>, enable **Mac motion**, hold the laptop still briefly for calibration, then gently move it. The optional helper requires macOS, Python 3 and Apple's command-line developer tools (clang); it is compiled locally. It reads only accelerometer data while the enabled tab is in the foreground, uses a loopback-only authenticated session, pauses when unfocused and stores no sensor readings. Hardware support varies; browser motion and pointer input remain available.
 
-**The public website does not access the Mac's native sensor bridge.** Mobile devices and laptops that expose standard browser motion can use that feature over HTTPS, subject to browser permissions. On other devices, use touch or pointer input. See [LOCAL-GUIDE.md](LOCAL-GUIDE.md) for local phone testing, troubleshooting and diagnostics.
+**Use native Mac motion on the live website:** double-click **Open Live Booboink.command** or start the local server with `python3 local-tools/serve-mac.py --port 7333 --allow-live`. Keep the Terminal window running, open the live website, and click **Mac motion**. If the browser asks for loopback/local network access, approve only if you intend to use the companion. The helper listens only on `127.0.0.1`, accepts the single exact published HTTPS origin only in live mode, and sends filtered acceleration directly to the browser, not Cloudflare. Browsers that block public-to-loopback connections must use the local website instead; no security setting bypass is needed. Mobile devices and laptops that expose standard browser motion can use it over HTTPS; touch and pointer input remain available. See [LOCAL-GUIDE.md](LOCAL-GUIDE.md) for local phone testing, troubleshooting and diagnostics.
 
 ## Development and verification
 
@@ -56,6 +56,8 @@ Open <http://127.0.0.1:7333/>, enable **Mac motion**, hold the laptop still brie
 node --experimental-vm-modules local-tools/test-motion.mjs
 node --experimental-vm-modules local-tools/test-motion-switch.mjs
 node --experimental-vm-modules local-tools/test-counter.mjs
+python3 local-tools/test-bridge.py
+node --experimental-vm-modules local-tools/test-live-motion.mjs
 ```
 
 Use `?lite` for weaker GPUs, `?debug` for diagnostic information, and `?glass=full` to preview more expensive optical refraction. Publish only the `site/` directory to static hosting: the native helper, local binaries, keys, recordings and local development files must not be deployed.

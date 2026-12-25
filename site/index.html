@@ -5,7 +5,7 @@
 <!-- Only files of this site load and run. Cloudflare adds its analytics script to the page on its way out; this
      keeps the browser from fetching it, so the privacy card stays true. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline';
-  style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http://127.0.0.1:7333; object-src 'none'; base-uri 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="rating" content="adult">
 <title>Booboink: Boobies Boink Simulator</title>
@@ -69,6 +69,12 @@
           padding: 1rem; border: 0; overflow-y: auto; background: #18091259;
           -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   #card[open] { display: flex; }
+  #motion-help { max-width:min(26rem, calc(100vw - 2rem)); box-sizing:border-box;
+    border:1px solid #ffffff4d; border-radius:1.25rem; padding:1.1rem; background:#301e2a;
+    color:#f4e6eb; font:.875rem/1.5 system-ui,sans-serif; }
+  #motion-help::backdrop { background:#18091299; }
+  #motion-help h1 {font-size:1.125rem;margin:0 0 .5rem;}
+  #motion-help a {color:#f0c4d4;}
   #card::backdrop { background: none; }
   #sheet { box-sizing: border-box; width: 100%; max-width: 27em; margin: auto; padding: 1.125rem 1.375rem 0.875rem;
            border: 1px solid #ffffff2e; border-radius: 1.25rem; outline: 0; background: #2a1420a6; color: #e6dcea;
@@ -139,12 +145,21 @@
 formulas. It is not based on anyone real.</p>
 <h2>Privacy</h2>
 <p>No accounts, ads, analytics scripts or persistent app storage. Motion, touch and counts are processed in this browser tab; reloading resets both counters.</p>
-<p>The optional Mac motion switch is available only in the locally installed version. It reads filtered acceleration during an enabled foreground session, sends nothing outside your Mac and stores no readings.</p>
+<p>The optional Mac motion switch requires the installed, loopback-only Mac helper. The live website can connect only when the helper is explicitly launched in live mode and you enable Mac motion. Filtered acceleration is processed in the foreground browser session, never sent to the hosting service or stored.</p>
 <p>The hosted version serves static files through Cloudflare, which processes requests and IP addresses to deliver the website. See the <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare privacy policy</a>.</p>
 <p>GitHub links open in a new tab. Nothing goes to them unless you tap one.</p>
 <p>Original project: <a href="https://github.com/SlimeCodex/Booboink" target="_blank" rel="noopener noreferrer">Booboink by SlimeCodex</a>, released under the <a href="LICENSE.txt" target="_blank" rel="noopener">MIT license</a>.</p>
 <form method="dialog"><span>Updated 2026-12-25</span><button class="chip">Close</button></form>
 </div>
+</dialog>
+<dialog id="motion-help" aria-labelledby="motion-help-title">
+  <div class="help-sheet">
+    <h1 id="motion-help-title">Mac motion setup</h1>
+    <p>On Apple Silicon, the browser may not expose the built-in motion sensor directly. Run <strong>Open Live Booboink.command</strong> from the downloaded repository, leave its Terminal window open and retry Mac motion.</p>
+    <p>If your browser prompts for local network access, allow it only if you want to connect to this local helper. Your motion data stays on your Mac. If the browser cannot connect, use the local version instead.</p>
+    <p><a href="https://github.com/gourab-builds/booboink#native-mac-motion-optional" target="_blank" rel="noopener noreferrer">Installation instructions</a> · <a href="http://127.0.0.1:7333/" target="_blank" rel="noopener noreferrer">Open local version</a></p>
+    <form method="dialog"><button class="chip">Close</button></form>
+  </div>
 </dialog>
 <script>
   // A phone or tablet shows no console. If one of the page's own files fails before the figure is there, the
@@ -160,7 +175,7 @@ formulas. It is not based on anyone real.</p>
   }, true);
 </script>
 <script type="module" src="js/main.js?v=3"></script>
-<script type="module" src="js/mac-motion.js?v=5"></script>
+<script type="module" src="js/mac-motion.js?v=6"></script>
 <script type="module" src="js/liquid-glass.js?v=4"></script>
 </body>
 </html>

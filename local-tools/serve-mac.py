@@ -8,16 +8,20 @@ from urllib.parse import urlsplit, parse_qs
 ROOT=Path(__file__).resolve().parents[1]
 BIN=ROOT/"out"/"mac-motion"
 SRC=ROOT/"local-tools"/"mac-motion.c"
+LIVE_ORIGIN="https://booboink-gourab.pages.dev"
+MOTION_ROUTES={"/api/motion/status","/api/motion/start","/api/motion/live","/api/motion/stop"}
 
 class Motion:
     def __init__(self, available):
         self.available=available
         self.lock=threading.Lock()
         self.token=None
+        self.owner=None
         self.deadline=0
         self.process=None
     def _stop_locked(self):
         self.token=None
+        self.owner=None
         self.deadline=0
         p,self.process=self.process,None
         if p and p.poll() is None:
@@ -29,7 +33,7 @@ class Motion:
             except subprocess.TimeoutExpired:
                 # Preserve normal cleanup; do not forcibly kill a sensor session.
                 self.process=p
-    def start(self):
+    def start(self,owner):
         with self.lock:
             if not self.available:return (None,503)
             # A second tab must not terminate the foreground tab's hardware session.
@@ -38,19 +42,20 @@ class Motion:
             self._stop_locked()
             if self.process:return (None,409)
             self.token=secrets.token_urlsafe(24)
+            self.owner=owner
             self.deadline=time.monotonic()+8
             return (self.token,200)
-    def open(self,token):
+    def open(self,token,owner):
         with self.lock:
-            if not token or token!=self.token or self.process or time.monotonic()>self.deadline:return None
+            if not token or token!=self.token or owner!=self.owner or self.process or time.monotonic()>self.deadline:return None
             try:
                 self.process=subprocess.Popen([str(BIN)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,bufsize=0)
                 return self.process
             except OSError:
                 self._stop_locked();return None
-    def stop(self,token=None):
+    def stop(self,token=None,owner=None):
         with self.lock:
-            if token is None or token==self.token:self._stop_locked()
+            if token is None or (token==self.token and owner==self.owner):self._stop_locked()
 
 class Handler(SimpleHTTPRequestHandler):
     protocol_version="HTTP/1.0"
@@ -61,35 +66,70 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer")
+        if self.remote_allowed():
+            self.send_header("Access-Control-Allow-Origin",LIVE_ORIGIN)
+            self.send_header("Vary","Origin")
         super().end_headers()
     def good_host(self):
         return self.headers.get("Host") in (f"127.0.0.1:{self.server.server_port}",f"localhost:{self.server.server_port}")
+    def remote_allowed(self):
+        return (getattr(self.server,"allow_live",False) and self.good_host()
+                and self.headers.get("Origin")==LIVE_ORIGIN
+                and urlsplit(self.path).path in MOTION_ROUTES)
+    def owner(self, allow_missing=False):
+        origin=self.headers.get("Origin")
+        own="http://"+self.headers.get("Host","")
+        if not self.good_host():return None
+        if self.remote_allowed():return LIVE_ORIGIN
+        if origin==own or (allow_missing and not origin and self.headers.get("Sec-Fetch-Site") not in ("cross-site","same-site")):return own
+        return None
+    def do_OPTIONS(self):
+        if not self.remote_allowed():
+            self.send_error(403);return
+        route=urlsplit(self.path).path
+        method=self.headers.get("Access-Control-Request-Method")
+        allowed="POST" if route in ("/api/motion/start","/api/motion/stop") else "GET"
+        requested={h.strip().lower() for h in self.headers.get("Access-Control-Request-Headers","").split(",") if h.strip()}
+        if method!=allowed or not requested.issubset({"content-type","x-boobo-motion"}):
+            self.send_error(403);return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Methods",allowed)
+        self.send_header("Access-Control-Allow-Headers","Content-Type, X-Boobo-Motion")
+        if self.headers.get("Access-Control-Request-Private-Network")=="true":
+            self.send_header("Access-Control-Allow-Private-Network","true")
+        self.send_header("Content-Length","0")
+        self.end_headers()
     def json(self,data,status=200):
         body=json.dumps(data,separators=(",",":")).encode()
         self.send_response(status);self.send_header("Content-Type","application/json")
         self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
     def do_POST(self):
-        if not self.good_host() or self.headers.get("Origin")!="http://"+self.headers.get("Host","") or self.headers.get("X-Boobo-Motion")!="local-v2":
-            self.json({"error":"same-origin local request required"},403);return
+        owner=self.owner()
+        if not owner or self.headers.get("X-Boobo-Motion")!="local-v2":
+            self.json({"error":"authorized local request required"},403);return
         if self.path=="/api/motion/start":
-            token,status=self.server.motion.start()
+            token,status=self.server.motion.start(owner)
             self.json({"token":token,"busy":status==409},status);return
         if self.path=="/api/motion/stop":
-            n=int(self.headers.get("Content-Length","0"))
+            try:n=int(self.headers.get("Content-Length","0"))
+            except ValueError:self.json({"error":"invalid length"},400);return
             if not 0<n<=1024:self.json({"error":"invalid token"},400);return
             try:token=json.loads(self.rfile.read(n)).get("token")
             except (ValueError,AttributeError):self.json({"error":"invalid token"},400);return
             if not isinstance(token,str):self.json({"error":"invalid token"},400);return
-            self.server.motion.stop(token);self.json({"stopped":True});return
+            self.server.motion.stop(token,owner);self.json({"stopped":True});return
         self.send_error(404)
     def do_GET(self):
         if not self.good_host():self.send_error(403);return
         url=urlsplit(self.path)
         if url.path=="/api/motion/status":
-            self.json({"available":self.server.motion.available,"protocol":2});return
+            if not self.owner(allow_missing=True):self.send_error(403);return
+            self.json({"available":self.server.motion.available,"protocol":2,"live_enabled":self.server.allow_live});return
         if url.path=="/api/motion/live":
+            owner=self.owner(allow_missing=True)
+            if not owner:self.send_error(403);return
             token=parse_qs(url.query).get("token",[None])[0]
-            p=self.server.motion.open(token)
+            p=self.server.motion.open(token,owner)
             if p is None:self.send_error(403);return
             try:
                 self.send_response(200);self.send_header("Content-Type","text/event-stream")
@@ -116,7 +156,7 @@ class Handler(SimpleHTTPRequestHandler):
             except (BrokenPipeError,ConnectionResetError,TimeoutError,OSError):
                 pass
             finally:
-                self.server.motion.stop(token)
+                self.server.motion.stop(token,owner)
                 if p.poll() is None:p.terminate()
                 try:p.wait(timeout=3)
                 except subprocess.TimeoutExpired:p.terminate()
@@ -140,14 +180,17 @@ def build():
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--port",type=int,default=7333)
+    parser.add_argument("--allow-live",action="store_true",help="Enable opt-in requests from the exact published Booboink origin")
     args=parser.parse_args()
     server=ThreadingHTTPServer(("127.0.0.1",args.port),partial(Handler,directory=str(ROOT/"site")))
     server.motion=Motion(build())
+    server.allow_live=args.allow_live
     def close(*_):
         server.motion.stop()
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM,close)
     print(f"Booboink: http://127.0.0.1:{args.port}/",flush=True)
+    if args.allow_live:print(f"Allowed live site: {LIVE_ORIGIN} (local-only; stops when this helper closes)",flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:

@@ -1,4 +1,16 @@
-# Booboink — Interactive Physics Studio
+<div align="center">
+
+# Booboink
+
+**An interactive, real-time motion and spring-physics studio.**
+
+[![Live demo](https://img.shields.io/badge/Live%20demo-Launch-d089ad?style=for-the-badge)](https://booboink-gourab.pages.dev/)
+[![Project](https://img.shields.io/badge/Project-WebGL%20Physics-17242d?style=for-the-badge)](https://github.com/gourab-builds/booboink)
+[![Source](https://img.shields.io/badge/Source-GitHub-24292e?style=for-the-badge&logo=github)](https://github.com/gourab-builds/booboink)
+
+[**Open live website**](https://booboink-gourab.pages.dev/) · [Download ZIP](https://github.com/gourab-builds/booboink/archive/refs/heads/main.zip) · [Quick start](#run-locally) · [Features](#features)
+
+</div>
 
 **[Open the live website](https://booboink-gourab.pages.dev/)** · [Mac Motion Setup Guide](MAC-MOTION-SETUP.md) · [Local setup guide](LOCAL-GUIDE.md)
 
@@ -29,6 +41,20 @@ A real-time, browser-based motion and spring-physics experiment built around a f
 The repository preserves the original spring solver and model generation. User interaction translates into forces, the solver advances independent displacement and velocity states, the rig applies the resulting transforms, and the renderer draws the result. Counters are local to the current tab and reset on reload. Sound is synthesized in the browser and starts muted.
 
 ## Run locally
+
+### Get the project
+
+**Download ZIP:** visit the [repository](https://github.com/gourab-builds/booboink), choose **Code → Download ZIP** (or use the [direct download](https://github.com/gourab-builds/booboink/archive/refs/heads/main.zip)), then extract the archive and open the project folder in VS Code or a terminal.
+
+**Clone using Git:**
+
+```bash
+git clone https://github.com/gourab-builds/booboink.git
+cd booboink
+```
+
+Follow the requirements and startup commands below.
+
 
 Clone the repository from GitHub, then from the project directory:
 

@@ -122,6 +122,16 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self.good_host():self.send_error(403);return
         url=urlsplit(self.path)
+        if url.path=="/motion-companion.html":
+            if not self.server.allow_live:self.send_error(404);return
+            body=(ROOT/"local-tools"/"motion-companion.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Length",str(len(body)))
+            self.send_header("X-Frame-Options","DENY")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if url.path=="/api/motion/status":
             if not self.owner(allow_missing=True):self.send_error(403);return
             self.json({"available":self.server.motion.available,"protocol":2,"live_enabled":self.server.allow_live});return

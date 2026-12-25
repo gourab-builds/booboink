@@ -37,9 +37,12 @@ class BridgeTests(unittest.TestCase):
     def test_default_isolated(self):
         self.assertEqual(self.post("start",mod.LIVE_ORIGIN,{})[0],403)
         self.assertEqual(self.req("GET","/api/motion/status",mod.LIVE_ORIGIN)[0],403)
+        self.assertEqual(self.req("GET","/motion-companion.html")[0],404)
         self.assertEqual(self.post("start",self.local,{})[0],200)
     def test_opt_in_and_origin_binding(self):
         self.server.allow_live=True
+        status,h,body=self.req("GET","/motion-companion.html")
+        self.assertEqual(status,200);self.assertEqual(h["X-Frame-Options"],"DENY");self.assertIn(b"Mac motion companion",body)
         status,h,_=self.req("OPTIONS","/api/motion/start",mod.LIVE_ORIGIN,{"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type,x-boobo-motion","Access-Control-Request-Private-Network":"true"})
         self.assertEqual(status,204);self.assertEqual(h["Access-Control-Allow-Origin"],mod.LIVE_ORIGIN)
         self.assertEqual(h["Access-Control-Allow-Private-Network"],"true")

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Booboink Mac Motion Companion</title>
+<style>
+body{box-sizing:border-box;min-height:100vh;margin:0;padding:1.25rem;background:#301e2a;color:#f4e6eb;font:16px/1.5 system-ui,sans-serif}h1{font-size:1.25rem;margin:0 0 .5rem}p{margin:0 0 .65rem}button{font:inherit;border:1px solid #ffffff4d;border-radius:999px;background:#ffffff20;color:#fff;padding:.55rem .9rem;cursor:pointer}#status{color:#f5b9d3;font-weight:650}
+</style>
+</head>
+<body>
+<h1>Mac motion companion</h1>
+<p id="status" role="status">Waiting for the live Booboink tab…</p>
+<p>Keep this window open and return to your live website. Motion is enabled only while the main tab is focused. Closing this companion stops the sensor.</p>
+<button type="button" id="return">Return to Booboink</button>
+<script>
+const origin="https://booboink-gourab.pages.dev", nonce=location.hash.slice(1), parentWindow=window.opener;
+const status=document.getElementById("status");
+let acknowledged=false,lastPing=-Infinity,token=null,stream=null,launchGeneration=0;
+const headers={"X-Boobo-Motion":"local-v2","Content-Type":"application/json"};
+const validNonce=/^[0-9a-f-]{36}$/i.test(nonce);
+function tell(type,data={}){if(parentWindow && validNonce)parentWindow.postMessage({nonce,type,...data},origin);}
+function request(path,body){return fetch("/api/motion/"+path,{method:"POST",headers,body:JSON.stringify(body),keepalive:path==="stop"});}
+async function stop(){
+  launchGeneration++;
+  const old=token;token=null;
+  const running=stream;stream=null;running?.close();
+  if(old)try{await request("stop",{token:old});}catch{}
+  status.textContent=acknowledged?"Connected — waiting for the main tab":"Waiting for the live Booboink tab…";
+}
+function reply(id,httpStatus,body={}){tell("response",{id,status:httpStatus,body});}
+const foreground=()=>acknowledged && performance.now()-lastPing<2500;
+addEventListener("message",async e=>{
+  const m=e.data;
+  if(!validNonce||e.origin!==origin||e.source!==parentWindow||!m||m.nonce!==nonce)return;
+  if(m.type==="ack"){acknowledged=true;status.textContent="Connected — return to Booboink";return;}
+  if(!acknowledged)return;
+  if(m.type==="ping"){lastPing=performance.now();return;}
+  if(m.type==="close"){await stop();window.close();return;}
+  if(m.type==="stop-stream"){if(m.token===token)await stop();return;}
+  if(m.type==="request"){
+    if(m.action==="stop"){await stop();reply(m.id,200,{stopped:true});return;}
+    if(m.action!=="start" || !foreground()){reply(m.id,403);return;}
+    const gen=++launchGeneration;
+    try{
+      const r=await request("start",{});
+      const body=await r.json();
+      if(gen!==launchGeneration || !foreground()){
+        if(body.token)await request("stop",{token:body.token});
+        reply(m.id,403);return;
+      }
+      if(r.ok)token=body.token;
+      reply(m.id,r.status,body);
+    }catch{reply(m.id,503);}
+    return;
+  }
+  if(m.type==="stream"&&m.token&&m.token===token&&foreground()&&!stream){
+    const current=new EventSource("/api/motion/live?token="+encodeURIComponent(token));stream=current;
+    status.textContent="Motion enabled in the live tab";
+    current.onmessage=e=>{
+      if(stream!==current)return;
+      if(!foreground()){void stop();return;}
+      try{const sample=JSON.parse(e.data);if(["x","y","z"].every(k=>Number.isFinite(sample[k])))tell("sample",{sample});}catch{}
+    };
+    current.onerror=()=>{if(stream===current){tell("stream-ended");void stop();}};
+  }
+});
+const health=setInterval(()=>{
+  if(!parentWindow||parentWindow.closed){void stop();clearInterval(health);window.close();return;}
+  if(!acknowledged)tell("ready");
+  else if(token&&!foreground())void stop();
+},350);
+tell("ready");
+document.getElementById("return").addEventListener("click",()=>parentWindow?.focus());
+addEventListener("pagehide",()=>{void stop();});
+</script>
+</body>
+</html>

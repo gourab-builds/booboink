@@ -1,6 +1,6 @@
 # Booboink — Interactive Physics Studio
 
-**[Open the live website](https://booboink-gourab.pages.dev/)** · [Local setup guide](LOCAL-GUIDE.md)
+**[Open the live website](https://booboink-gourab.pages.dev/)** · [Mac Motion Setup Guide](MAC-MOTION-SETUP.md) · [Local setup guide](LOCAL-GUIDE.md)
 
 A real-time, browser-based motion and spring-physics experiment built around a fictional, stylized adult 3D model wearing a bikini. Explore the same physics using a mouse, touch screen or a supported device's motion sensors. This is a customized, independently maintained edition of [SlimeCodex/Booboink](https://github.com/SlimeCodex/Booboink), not the original author's official hosted service.
 
@@ -48,7 +48,7 @@ python3 local-tools/serve-mac.py --port 7333
 
 Open <http://127.0.0.1:7333/>, enable **Mac motion**, hold the laptop still briefly for calibration, then gently move it. The optional helper requires macOS, Python 3 and Apple's command-line developer tools (clang); it is compiled locally. It reads only accelerometer data while the enabled tab is in the foreground, uses a loopback-only authenticated session, pauses when unfocused and stores no sensor readings. Hardware support varies; browser motion and pointer input remain available.
 
-**Use native Mac motion on the live website:** double-click **Open Live Booboink.command** or start the local server with `python3 local-tools/serve-mac.py --port 7333 --allow-live`. Keep the Terminal window running, open the live website, and click **Mac motion**. If the browser asks for loopback/local network access, approve only if you intend to use the companion. The helper listens only on `127.0.0.1`, accepts the single exact published HTTPS origin only in live mode, and sends filtered acceleration directly to the browser, not Cloudflare. Browsers that block public-to-loopback connections must use the local website instead; no security setting bypass is needed. Mobile devices and laptops that expose standard browser motion can use it over HTTPS; touch and pointer input remain available. See [LOCAL-GUIDE.md](LOCAL-GUIDE.md) for local phone testing, troubleshooting and diagnostics.
+**Use native Mac motion on the live website:** double-click **Open Live Booboink.command** or start the local server with `python3 local-tools/serve-mac.py --port 7333 --allow-live`. Keep the Terminal window running, open the live website, and click **Mac motion**. In Chrome, approve site-specific loopback/local network access if prompted. In Safari, the button opens a local companion window; leave it open and return to the main tab. The helper listens only on `127.0.0.1`, accepts the single exact published HTTPS origin only in live mode, and sends filtered acceleration directly to the browser, not Cloudflare. Safari uses origin-checked browser messages via the local companion to avoid direct HTTPS-to-HTTP fetch restrictions. If the browser cannot connect, use the local website instead; no security setting bypass is needed. Mobile devices and laptops that expose standard browser motion can use it over HTTPS; touch and pointer input remain available. See the dedicated [Mac Motion Setup Guide](MAC-MOTION-SETUP.md) for Chrome and Safari instructions and troubleshooting, and [LOCAL-GUIDE.md](LOCAL-GUIDE.md) for local phone testing and diagnostics.
 
 ## Development and verification
 
@@ -58,6 +58,7 @@ node --experimental-vm-modules local-tools/test-motion-switch.mjs
 node --experimental-vm-modules local-tools/test-counter.mjs
 python3 local-tools/test-bridge.py
 node --experimental-vm-modules local-tools/test-live-motion.mjs
+node --experimental-vm-modules local-tools/test-safari-companion.mjs
 ```
 
 Use `?lite` for weaker GPUs, `?debug` for diagnostic information, and `?glass=full` to preview more expensive optical refraction. Publish only the `site/` directory to static hosting: the native helper, local binaries, keys, recordings and local development files must not be deployed.

@@ -189,13 +189,13 @@ document.addEventListener("visibilitychange",()=>{
 // No iframe, insecure browser flag, certificate installation or remote relay.
 const companionOrigin="http://127.0.0.1:7333";
 let companion=null;
-const closeCompanion=()=>{
+const closeCompanion=(notify=true)=>{
   const c=companion;companion=null;
   if(!c)return;
   clearInterval(c.pulse);clearTimeout(c.readyTimer);
   for(const p of c.pending.values()){clearTimeout(p.timeout);p.reject(Error("Companion closed"));}
   c.pending.clear();
-  try{c.window.postMessage({nonce:c.nonce,type:"close"},companionOrigin);c.window.close();}catch{}
+  if(notify)try{c.window.postMessage({nonce:c.nonce,type:"close"},companionOrigin);c.window.close();}catch{}
 };
 function sendCompanion(message){
   if(!companion || companion.window.closed)throw Error("Companion closed");
@@ -206,18 +206,25 @@ function openCompanion(){
   closeCompanion();
   const nonce=crypto.randomUUID(),popup=window.open(companionOrigin+"/motion-companion.html#"+nonce,"booboink-motion-"+nonce,"popup,width=440,height=340");
   if(!popup)return false;
-  const c={window:popup,nonce,ready:false,pending:new Map(),stream:null,next:0,pulse:0,readyTimer:0};
-  companion=c;
-  c.pulse=setInterval(()=>{
-    if(companion!==c)return;
-    if(c.window.closed){closeCompanion();if(wanted)disable("Companion closed; click to reconnect");return;}
-    if(c.ready && wanted && foreground && !document.hidden && document.hasFocus())sendCompanion({type:"ping"});
-  },600);
-  c.readyTimer=setTimeout(()=>{
-    if(companion===c&&!c.ready){closeCompanion();if(wanted){disable("Start Open Live Booboink.command, then retry");show("error","Local companion did not connect");if(!document.hidden)document.getElementById("motion-help")?.showModal();}}
-  },15000);
+  registerCompanion(popup,nonce,false);
   return true;
 }
+function registerCompanion(popup,nonce,adopted){
+  const c={window:popup,nonce,adopted,ready:false,pending:new Map(),stream:null,next:0,pulse:0,readyTimer:0};
+  companion=c;
+  const pulse=()=>{
+    if(companion!==c)return;
+    if(c.window.closed){closeCompanion(false);if(wanted)disable("Companion closed; click to reconnect");return;}
+    if(!c.ready&&c.adopted)sendCompanion({type:"adopt"});
+    if(c.ready && wanted && foreground && !document.hidden && document.hasFocus())sendCompanion({type:"ping"});
+  };
+  c.pulse=setInterval(pulse,600);
+  c.readyTimer=setTimeout(()=>{
+    if(companion===c&&!c.ready){closeCompanion(!c.adopted);if(wanted){disable("Start Open Live Booboink.command, then retry");show("error","Local companion did not connect");if(!document.hidden)document.getElementById("motion-help")?.showModal();}}
+  },15000);
+  if(adopted)pulse();
+}
+
 function companionRequest(path,options={}){
   if(!companion?.ready)return Promise.reject(Error("Companion not ready"));
   const c=companion,id=++c.next;
@@ -245,8 +252,16 @@ if(safariCompanion)addEventListener("message",event=>{
     if(c.ready)return;
     c.ready=true;clearTimeout(c.readyTimer);
     sendCompanion({type:"ack"});
+    if(c.adopted)history.replaceState(null,"",location.pathname+location.search);
     if(wanted && !document.hidden && document.hasFocus()){foreground=true;void connect();}
     else if(wanted)show("paused","Return to the main Booboink tab to start motion");
+  }else if(m.type==="handoff"){
+    // The companion was explicitly handed to a newly opened live view.
+    // Retire this tab without closing the shared companion or its new session.
+    wanted=false;clearTimeout(blurTimer);
+    closeCompanion(false);disconnect();
+    sensor.permission="Mac bridge transferred";
+    show("off","Mac motion moved to the connected Booboink view");
   }else if(m.type==="response"){
     const pending=c.pending.get(m.id);if(!pending)return;
     clearTimeout(pending.timeout);c.pending.delete(m.id);
@@ -257,6 +272,12 @@ if(safariCompanion)addEventListener("message",event=>{
 if(hosted && button){
   button.hidden=false;
   button.title="Enable Mac motion using the local companion app";
+  const handoff=safariCompanion && /^#motion=([0-9a-f-]{36})$/i.exec(location.hash||"");
+  if(handoff && window.opener){
+    wanted=true;foreground=!document.hidden&&document.hasFocus();
+    show("paused","Connecting this view to the local companion");
+    registerCompanion(window.opener,handoff[1],true);
+  }
 }else if(local && button){
   fetch("/api/motion/status",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{
     if(s?.available && s?.protocol===2)button.hidden=false;

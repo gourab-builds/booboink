@@ -52,7 +52,7 @@ Chrome's [Local Network Access documentation](https://developer.chrome.com/docs/
 1. Start **Open Live Booboink.command** and open the published website in Safari.
 2. Click **Mac motion**. Safari's compatibility path opens a small local companion window or tab.
 3. If Safari blocks the popup, permit popups for this specific website if you want to proceed, then click again. Avoid changing unrelated browser or security settings.
-4. Wait for **Connected — return to Booboink** in the companion, then click **Return to Booboink** or manually switch back to the original website tab. Leave the companion open.
+4. Wait for **Connected — return to Booboink** in the companion, then click **Return to Booboink**. It opens a fresh, already-linked live view with the existing local companion and retires motion in the original tab. You may close the old tab, or instead manually switch back to it without pressing Return. Leave the companion open.
 5. Hold still for calibration. Wait for **Mac motion on**, then gently move your Mac.
 
 The companion is served from a local URL and communicates only with the exact published Booboink origin through browser messages. This avoids trying to bypass Safari's HTTPS-to-local-HTTP connection restrictions. Browser versions and policies can vary; if a companion window will not stay connected, use the local version below.

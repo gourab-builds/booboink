@@ -12,15 +12,16 @@ body{box-sizing:border-box;min-height:100vh;margin:0;padding:1.25rem;background:
 <body>
 <h1>Mac motion companion</h1>
 <p id="status" role="status">Waiting for the live Booboink tab…</p>
-<p>Keep this window open and return to your live website. Motion is enabled only while the main tab is focused. Closing this companion stops the sensor.</p>
+<p>Keep this window open. Use the button to open a connected Booboink view, or manually switch back to your existing live tab. Motion runs only while the connected tab is focused. Closing this companion stops the sensor.</p>
 <button type="button" id="return">Return to Booboink</button>
 <script>
-const origin="https://booboink-gourab.pages.dev", nonce=location.hash.slice(1), parentWindow=window.opener;
+const origin="https://booboink-gourab.pages.dev";
+let nonce=location.hash.slice(1), parentWindow=window.opener, pendingHandoff=null;
 const status=document.getElementById("status");
 let acknowledged=false,lastPing=-Infinity,token=null,stream=null,launchGeneration=0;
 const headers={"X-Boobo-Motion":"local-v2","Content-Type":"application/json"};
-const validNonce=/^[0-9a-f-]{36}$/i.test(nonce);
-function tell(type,data={}){if(parentWindow && validNonce)parentWindow.postMessage({nonce,type,...data},origin);}
+const validNonce=value=>/^[0-9a-f-]{36}$/i.test(value);
+function tell(type,data={}){if(parentWindow && validNonce(nonce))parentWindow.postMessage({nonce,type,...data},origin);}
 function request(path,body){return fetch("/api/motion/"+path,{method:"POST",headers,body:JSON.stringify(body),keepalive:path==="stop"});}
 async function stop(){
   launchGeneration++;
@@ -29,11 +30,22 @@ async function stop(){
   if(old)try{await request("stop",{token:old});}catch{}
   status.textContent=acknowledged?"Connected — waiting for the main tab":"Waiting for the live Booboink tab…";
 }
-function reply(id,httpStatus,body={}){tell("response",{id,status:httpStatus,body});}
+
 const foreground=()=>acknowledged && performance.now()-lastPing<2500;
 addEventListener("message",async e=>{
   const m=e.data;
-  if(!validNonce||e.origin!==origin||e.source!==parentWindow||!m||m.nonce!==nonce)return;
+  if(e.origin!==origin||!m||!validNonce(m.nonce))return;
+  if(m.type==="adopt" && pendingHandoff && e.source===pendingHandoff.window && m.nonce===pendingHandoff.nonce){
+    const next=pendingHandoff;pendingHandoff=null;clearTimeout(next.expiry);
+    tell("handoff");acknowledged=false;lastPing=-Infinity;
+    await stop();
+    parentWindow=next.window;nonce=next.nonce;
+    status.textContent="Connecting the new Booboink view…";
+    tell("ready");return;
+  }
+  if(e.source!==parentWindow||m.nonce!==nonce)return;
+  const sender=e.source,key=m.nonce;
+  const reply=(id,httpStatus,body={})=>sender.postMessage({nonce:key,type:"response",id,status:httpStatus,body},origin);
   if(m.type==="ack"){acknowledged=true;status.textContent="Connected — return to Booboink";return;}
   if(!acknowledged)return;
   if(m.type==="ping"){lastPing=performance.now();return;}
@@ -67,12 +79,34 @@ addEventListener("message",async e=>{
   }
 });
 const health=setInterval(()=>{
-  if(!parentWindow||parentWindow.closed){void stop();clearInterval(health);window.close();return;}
+  if((!parentWindow||parentWindow.closed)&&!pendingHandoff){void stop();clearInterval(health);window.close();return;}
   if(!acknowledged)tell("ready");
   else if(token&&!foreground())void stop();
 },350);
 tell("ready");
-document.getElementById("return").addEventListener("click",()=>parentWindow?.focus());
+document.getElementById("return").addEventListener("click",()=>{
+  // Browsers may ignore opener.focus(). A user-initiated, foreground navigation
+  // is reliable, and the fresh page adopts this exact existing local companion.
+  if(pendingHandoff){
+    status.textContent="The connected Booboink view is opening…";
+    return;
+  }
+  const raw=crypto.getRandomValues(new Uint8Array(16));
+  raw[6]=(raw[6]&15)|64;raw[8]=(raw[8]&63)|128;
+  const hex=Array.from(raw,v=>v.toString(16).padStart(2,"0")).join("");
+  const nextNonce=hex.replace(/^(........)(....)(....)(....)(............)$/,"$1-$2-$3-$4-$5");
+  const opened=window.open(origin+"/?companion=1#motion="+nextNonce,"_blank");
+  if(!opened){
+    status.textContent="Popup blocked — switch back to your original Booboink tab or allow this specific popup and retry.";
+    return;
+  }
+  const candidate={window:opened,nonce:nextNonce,expiry:0};
+  pendingHandoff=candidate;
+  candidate.expiry=setTimeout(()=>{
+    if(pendingHandoff===candidate){pendingHandoff=null;status.textContent="Connection timed out — return to your original live tab or try again.";}
+  },15000);
+  status.textContent="Opening a connected Booboink view…";
+});
 addEventListener("pagehide",()=>{void stop();});
 </script>
 </body>
